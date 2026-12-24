@@ -1,0 +1,15 @@
+services:
+    db:
+        image: postgres:17
+        container_name: vulterra-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: vulterra_cms
+            POSTGRES_USER: vulterra
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+        ports:
+            - "${TS_IP}:5432:5432" # only on the Tailscale interface
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+volumes:
+    pgdata:
