@@ -11,8 +11,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     boolean existsBySlug(String slug);
 
+    @EntityGraph(attributePaths = "client")
     Optional<Product> findBySlugAndStatus(String slug, ProductStatus status);
 
+    @EntityGraph(attributePaths = "client")
     List<Product> findByStatusOrderByPublishedAtDesc(ProductStatus status);
 
     @EntityGraph(attributePaths = "client")

@@ -11,6 +11,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -51,8 +52,7 @@ public class ProductService {
     public ProductResponse updateProduct(UUID id, @NonNull ProductRequest req) {
         Product product = find(id);
 
-        if (!Objects.equals(req.version(), product.getVersion()))
-            throw new ConflictException("This product was changed since you opened it. Reload and try again.");
+        requireVersion(product, req.version());
 
         if (!product.getSlug().equals(req.slug())) requireFreeSlug(req.slug());
 
@@ -63,12 +63,45 @@ public class ProductService {
 
     @Transactional
     public void deleteProduct(@NotNull @Positive UUID id) {
-        productRepository.delete(find(id));
+        Product product = find(id);
+
+        if (product.getStatus() == ProductStatus.PUBLISHED)
+            throw new ConflictException("Archive the product before deleting it");
     }
 
     public Product find(UUID id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Product not found"));
+    }
+
+    public List<PublicProductSummary> listPublished() {
+        return productRepository.findByStatusOrderByPublishedAtDesc(ProductStatus.PUBLISHED)
+                .stream().map(PublicProductSummary::from).toList();
+    }
+
+    public PublicProduct getPublished(String slug) {
+        return productRepository.findBySlugAndStatus(slug, ProductStatus.PUBLISHED)
+                .map(PublicProduct::from)
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+    }
+
+    @Transactional
+    public ProductResponse changeStatus(UUID id, @NonNull StatusRequest req) {
+        Product p = find(id);
+        requireVersion(p, req.version());
+
+        if (!p.getStatus().canMoveTo(req.status())) throw new ConflictException("Cannot move from " + p.getStatus() + " to " + req.status());
+
+        p.setStatus(req.status());
+
+        if (req.status() == ProductStatus.PUBLISHED && p.getPublishedAt() == null) p.setPublishedAt(Instant.now());
+
+        return ProductResponse.from(productRepository.saveAndFlush(p));
+    }
+
+    private void requireVersion(@NonNull Product product, Integer version) {
+        if (!Objects.equals(version, product.getVersion()))
+            throw new ConflictException("This product was changed since you opened it. Reload and try again.");
     }
 
     private void requireFreeSlug(String slug) {

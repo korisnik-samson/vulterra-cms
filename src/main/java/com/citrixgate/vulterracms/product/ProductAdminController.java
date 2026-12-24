@@ -33,4 +33,9 @@ public class ProductAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteProduct(@PathVariable UUID id) { productService.deleteProduct(id); }
 
+    @PutMapping("/{id}/status")
+    ProductResponse changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusRequest req) {
+        return productService.changeStatus(id, req);
+    }
+
 }
