@@ -1,5 +1,6 @@
 package com.citrixgate.vulterracms.product;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -13,5 +14,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     Optional<Product> findBySlugAndStatus(String slug, ProductStatus status);
 
     List<Product> findByStatusOrderByPublishedAtDesc(ProductStatus status);
+
+    @EntityGraph(attributePaths = "client")
+    List<Product> findAllByOrderByUpdatedAtDesc();
 
 }
