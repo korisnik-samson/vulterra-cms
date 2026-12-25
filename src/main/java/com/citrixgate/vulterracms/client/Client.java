@@ -4,8 +4,10 @@ import com.citrixgate.vulterracms.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.AccessLevel;
 
 @Getter @Setter
 @Entity @Table(name = "client")
@@ -26,4 +28,8 @@ public class Client extends BaseEntity {
 
     @Column(nullable = false)
     private boolean publicVisible = false;
+
+    @Version
+    @Setter(AccessLevel.NONE)
+    private int version;
 }
